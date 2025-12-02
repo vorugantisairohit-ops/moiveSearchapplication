@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Movie Recommendation System</title>
+
+  <!-- Optional Google Inter font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+
+</head>
+
+<body>
+
+  <!-- Intro splash (static) -->
+  <div id="intro" class="intro">
+    <div class="intro-content">
+      <div class="logo">🍿</div>
+      <h1 class="intro-title">Movie Recommendations</h1>
+      <p class="intro-sub">Your personalized movie picks — pick a language & genre</p>
+
+      <div class="intro-progress" id="introProgress">
+        <div class="intro-bar" id="introBar"></div>
+      </div>
+
+      <button id="skipIntro" class="skip-btn">Skip</button>
+    </div>
+  </div>
+
+  <!-- Main app -->
+  <div id="app" class="app hidden">
+
+    <header class="app-header">
+      <div class="brand">
+        <div class="brand-logo">🍿</div>
+        <div>
+          <h2>Movie Recommendation</h2>
+          <small>HTML • CSS • JavaScript demo</small>
+        </div>
+      </div>
+
+      <div class="controls">
+
+        <div class="control-row">
+          <label for="languageSelect">Language</label>
+          <select id="languageSelect">
+            <option value="all">All</option>
+            <option value="Telugu">Telugu</option>
+            <option value="Kannada">Kannada</option>
+            <option value="Hindi">Hindi</option>
+            <option value="English">English</option>
+          </select>
+        </div>
+
+        <div class="control-row">
+          <label>Genre</label>
+          <div class="genres">
+            <button class="genre-btn active" data-genre="all">All</button>
+            <button class="genre-btn" data-genre="Action">Action</button>
+            <button class="genre-btn" data-genre="Drama">Drama</button>
+            <button class="genre-btn" data-genre="Comedy">Comedy</button>
+            <button class="genre-btn" data-genre="Romance">Romance</button>
+            <button class="genre-btn" data-genre="Thriller">Thriller</button>
+          </div>
+        </div>
+
+        <div class="control-row search-row">
+          <input id="searchInput" type="search" placeholder="Search movie title..." />
+          <button id="clearSearch">Clear</button>
+        </div>
+
+      </div>
+    </header>
+
+    <main class="app-main">
+      <section class="stats">
+        <div id="countInfo">
+          Showing <strong id="countNum">0</strong> movies
+        </div>
+      </section>
+
+      <section id="movieGrid" class="movie-grid">
+        <!-- Movie cards injected by JavaScript -->
+      </section>
+    </main>
+
+    <footer class="app-footer">
+      <small>Demo project — place poster images in <code>assets/posters/</code></small>
+    </footer>
+  </div>
+
+  <!-- Modal -->
+  <div id="modal" class="modal hidden">
+    <div class="modal-content">
+      <button id="closeModal" class="modal-close">✕</button>
+      <div class="modal-body" id="modalBody">
+        <!-- Filled by JS -->
+      </div>
+    </div>
+  </div>
+
+  <script src="js/main.js"></script>
+</body>
+</html>

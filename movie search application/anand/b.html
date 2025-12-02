@@ -1,0 +1,355 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Movie Recommendation — Light UI</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+
+  <style>
+    :root{
+      --bg:#f0f7f6; /* soft mint background */
+      --surface:#ffffff;
+      --muted:#556b6b;
+      --accent:#0ea5a4; /* teal/cyan accent */
+      --card-border: rgba(10,17,16,0.06);
+      --glass: rgba(10,17,16,0.03);
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{font-family:Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Arial; margin:0; background:var(--bg); color:#0f172a; -webkit-font-smoothing:antialiased}
+
+    .app{max-width:1200px;margin:28px auto;padding:18px}
+
+    /* Header */
+    .app-header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px}
+    .brand{display:flex;gap:12px;align-items:center}
+    .brand-logo{width:56px;height:56px;border-radius:12px;background:linear-gradient(135deg, #f3f0ff, #eef2ff); display:flex;align-items:center;justify-content:center;font-size:28px;box-shadow:0 6px 18px rgba(15,23,42,0.04)}
+    .brand h1{margin:0;font-size:18px}
+    .brand small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
+
+    /* Controls */
+    .controls{display:flex;gap:12px;align-items:center}
+    .control{background:var(--surface);padding:10px;border-radius:12px;display:flex;gap:10px;align-items:center;border:1px solid var(--card-border)}
+    select,input[type="search"]{background:transparent;color:inherit;border:0;outline:none;font-size:14px}
+    label{font-size:12px;color:var(--muted);display:block}
+
+    .genres{display:flex;gap:8px;flex-wrap:wrap}
+    .chip{padding:8px 10px;border-radius:999px;background:var(--glass);border:1px solid rgba(15,23,42,0.04);cursor:pointer;font-size:13px;color:var(--muted);transition:all .12s}
+    .chip.active{background:linear-gradient(90deg,var(--accent),#7c3aed);color:white;transform:translateY(-2px);box-shadow:0 6px 18px rgba(79,70,229,0.08)}
+
+    /* search */
+    .search{min-width:260px}
+    .search-wrap{display:flex;gap:8px;align-items:center}
+    .btn{padding:8px 12px;border-radius:10px;border:0;background:transparent;color:inherit;cursor:pointer}
+    .btn.primary{background:linear-gradient(90deg,var(--accent),#4f46e5);color:#fff}
+
+    /* stats */
+    .stats{display:flex;justify-content:space-between;align-items:center;margin:12px 0;color:var(--muted)}
+
+    /* Grid */
+    .movie-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px}
+    .card{background:var(--surface);border-radius:12px;padding:10px;overflow:hidden;box-shadow:0 6px 16px rgba(15,23,42,0.04);transition:transform .12s;border:1px solid var(--card-border)}
+    .card:hover{transform:translateY(-6px)}
+    .poster{border-radius:10px;overflow:hidden;height:300px;display:block;background:linear-gradient(180deg,#fff,#f8fafc)}
+    .poster img{width:100%;height:100%;object-fit:cover;display:block}
+
+    .card-body{padding-top:10px}
+    .card-title{font-weight:700;font-size:15px}
+    .card-meta{font-size:12px;color:var(--muted);margin-top:6px}
+    .card-actions{display:flex;justify-content:space-between;align-items:center;margin-top:12px}
+    .actions-left{display:flex;gap:8px}
+    .heart{width:36px;height:36px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;border:1px solid rgba(15,23,42,0.04);}
+    .heart.active{background:linear-gradient(90deg,#ff4d6d,#ff7a59);color:white}
+
+    .rating{display:inline-flex;gap:4px;align-items:center;font-size:13px;color:var(--muted)}
+
+    /* Modal */
+    .modal{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(15,23,42,0.35);z-index:2000;padding:22px;opacity:0;pointer-events:none;transition:opacity .12s}
+    .modal.show{opacity:1;pointer-events:all}
+    .modal-content{background:var(--surface);border-radius:14px;padding:18px;width:min(980px,96%);max-height:88vh;overflow:auto;border:1px solid var(--card-border)}
+    .modal-close{position:absolute;right:22px;top:18px;background:transparent;border:0;color:var(--muted);font-size:18px;cursor:pointer}
+
+    /* recommendation list */
+    .reco-list{display:flex;flex-direction:column;gap:10px;margin-top:10px}
+    .reco-item{display:flex;gap:12px;align-items:center}
+
+    /* toast */
+    .toast{position:fixed;right:18px;bottom:18px;background:#ffffff;padding:10px 14px;border-radius:10px;border:1px solid rgba(15,23,42,0.05);box-shadow:0 10px 30px rgba(15,23,42,0.06);color:var(--muted);opacity:0;transform:translateY(12px);transition:all .18s;z-index:3000}
+    .toast.show{opacity:1;transform:translateY(0)}
+
+    @media (max-width:720px){
+      .controls{flex-direction:column;align-items:stretch}
+      .brand-logo{width:48px;height:48px}
+      .poster{height:220px}
+    }
+  </style>
+</head>
+<body>
+  <div id="app" class="app">
+    <header class="app-header">
+      <div class="brand">
+        <div class="brand-logo">🍿</div>
+        <div>
+          <h1>Movie Recommendation</h1>
+          <small>HTML • CSS • JavaScript demo</small>
+        </div>
+      </div>
+
+      <div class="controls" aria-hidden="false">
+        <div class="control">
+          <div style="display:flex;flex-direction:column">
+            <label for="languageSelect">Language</label>
+            <select id="languageSelect" aria-label="Filter by language">
+              <option value="all">All</option>
+              <option value="Telugu">Telugu</option>
+              <option value="Kannada">Kannada</option>
+              <option value="Hindi">Hindi</option>
+              <option value="English">English</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="control" style="min-width:220px">
+          <div style="display:flex;flex-direction:column">
+            <label>Genre</label>
+            <div class="genres" id="genresRow" role="list">
+              <button class="chip active" data-genre="all">All</button>
+              <button class="chip" data-genre="Action">Action</button>
+              <button class="chip" data-genre="Drama">Drama</button>
+              <button class="chip" data-genre="Comedy">Comedy</button>
+              <button class="chip" data-genre="Romance">Romance</button>
+              <button class="chip" data-genre="Thriller">Thriller</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="control search">
+          <div style="display:flex;flex-direction:column;width:100%">
+            <label for="searchInput">Search</label>
+            <div class="search-wrap" style="align-items:center">
+              <input id="searchInput" type="search" placeholder="Search movie title or description..." aria-label="Search movies">
+              <button id="clearSearch" class="btn" title="Clear search">✕</button>
+              <select id="sortSelect" title="Sort" style="background:transparent;border-left:1px solid rgba(15,23,42,0.04);padding-left:8px">
+                <option value="relevance">Sort: Relevance</option>
+                <option value="title-asc">Title A→Z</option>
+                <option value="year-desc">Newest</option>
+                <option value="year-asc">Oldest</option>
+              </select>
+            </div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <section class="stats">
+      <div class="left">Showing <strong id="countNum">0</strong> movies</div>
+      <div class="right" style="color:var(--muted);font-size:13px">Tip: Click 💜 to save favorites — they are stored locally.</div>
+    </section>
+
+    <main>
+      <section id="movieGrid" class="movie-grid" aria-live="polite"></section>
+    </main>
+
+    <footer style="margin-top:20px;color:var(--muted);font-size:13px">Demo — place posters in <code>assets/posters/</code> or let the placeholder appear.</footer>
+  </div>
+
+  <!-- Modal -->
+  <div id="modal" class="modal" tabindex="-1" aria-hidden="true">
+    <div class="modal-content" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <button id="closeModal" class="modal-close" aria-label="Close">✕</button>
+      <div id="modalBody"></div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script>
+  // --- full dataset copied from user's file ---
+  const movies = [
+    {id: 'tel1', title: 'Baahubali: The Beginning', language: 'Telugu', genres: ['Action','Drama'], year: 2015, poster: 'poster/image.png', desc: 'Epic action film from SS Rajamouli.'},
+    {id: 'tel2', title: 'Baahubali 2: The Conclusion', language: 'Telugu', genres: ['Action','Drama'], year: 2017, poster: 'Screenshot 2025-11-17 233452.png', desc: 'The epic conclusion.'},
+    {id: 'tel3', title: 'Arjun Reddy', language: 'Telugu', genres: ['Drama','Romance'], year: 2017, poster: 'Screenshot 2025-11-17 233834.png', desc: 'Intense romantic drama.'},
+    {id: 'tel4', title: 'Ala Vaikunthapurramuloo', language: 'Telugu', genres: ['Comedy','Drama'], year: 2020, poster: 'Screenshot 2025-11-17 233906.png', desc: 'Family drama with comedy.'},
+    {id: 'tel5', title: 'Mahanati', language: 'Telugu', genres: ['Drama'], year: 2018, poster: 'Screenshot 2025-11-17 233946.png', desc: 'Biopic of actress Savitri.'},
+    {id: 'tel6', title: 'Jersey', language: 'Telugu', genres: ['Drama','Sports'], year: 2019, poster: 'Screenshot 2025-11-17 234022.png', desc: 'Sports drama about cricket.'},
+    {id: 'tel7', title: 'Rangasthalam', language: 'Telugu', genres: ['Drama','Action'], year: 2018, poster: 'Screenshot 2025-11-17 234050.png', desc: 'Period action drama.'},
+    {id: 'tel8', title: 'C/o Kancharapalem', language: 'Telugu', genres: ['Drama','Romance'], year: 2018, poster: 'Screenshot 2025-11-17 234134.png', desc: 'Anthology of love stories.'},
+    {id: 'tel9', title: 'Eega', language: 'Telugu', genres: ['Comedy','Fantasy'], year: 2012, poster: 'Screenshot 2025-11-17 234207.png', desc: 'Whimsical revenge fantasy.'},
+    {id: 'tel10', title: 'Drushyam', language: 'Telugu', genres: ['Thriller','Drama'], year: 2014, poster: 'dryam.png', desc: 'Intense thriller.'},
+    {id: 'tel11', title: 'Fidaa', language: 'Telugu', genres: ['Romance','Drama'], year: 2017, poster: 'fida.png', desc: 'Romantic family drama.'},
+    {id: 'tel12', title: 'Sye', language: 'Telugu', genres: ['Action','Sports'], year: 2004, poster: 'sye.png', desc: 'College sports action film.'},
+    {id: 'tel13', title: 'Pokiri', language: 'Telugu', genres: ['Action','Thriller'], year: 2006, poster: 'pokiri.png', desc: 'Mass action entertainer.'},
+    {id: 'tel14', title: 'Magadheera', language: 'Telugu', genres: ['Action','Fantasy'], year: 2009, poster: 'magadera.png', desc: 'Reincarnation action-romance.'},
+    {id: 'tel15', title: 'Attarintiki Daredi', language: 'Telugu', genres: ['Comedy','Drama'], year: 2013, poster: 'atharintiki dariyadi.png', desc: 'Family comedy-drama.'},
+    {id: 'tel16', title: 'Temper', language: 'Telugu', genres: ['Action','Drama'], year: 2015, poster: 'temper.png', desc: 'Cop action drama.'},
+    {id: 'tel17', title: 'Chi La Sow', language: 'Telugu', genres: ['Romance','Comedy'], year: 2018, poster: 'chi la sow.png', desc: 'Romantic comedy.'},
+    {id: 'tel18', title: 'Malliswari', language: 'Telugu', genres: ['Romance','Comedy'], year: 2004, poster: 'Malishavari.png', desc: 'Classic rom-com.'},
+    {id: 'tel19', title: 'Oopiri', language: 'Telugu', genres: ['Drama','Comedy'], year: 2016, poster: 'opiri.png', desc: 'Adaptation of The Intouchables.'},
+    {id: 'tel20', title: 'Sita Ramam', language: 'Telugu', genres: ['Romance','Drama'], year: 2022, poster: 'sitha ram.png', desc: 'Period romance drama.'},
+
+    {id: 'kan1', title: 'KGF Chapter 1', language: 'Kannada', genres: ['Action','Drama'], year: 2018, poster: 'WhatsApp Image 2025-11-18 at 00.43.38_afe23228.jpg', desc: 'Rise of a gangster.'},
+    {id: 'kan2', title: 'KGF Chapter 2', language: 'Kannada', genres: ['Action','Drama'], year: 2022, poster: 'WhatsApp Image 2025-11-18 at 00.43.38_03b4976b.jpg', desc: 'Epic continuation.'},
+    {id: 'kan3', title: 'Ugramm', language: 'Kannada', genres: ['Action','Thriller'], year: 2014, poster: 'WhatsApp Image 2025-11-18 at 00.43.39_82789fd0.jpg', desc: 'Rugged action drama.'},
+    {id: 'kan4', title: 'Lucia', language: 'Kannada', genres: ['Thriller','Drama'], year: 2013, poster: 'WhatsApp Image 2025-11-18 at 00.43.39_e17220ef.jpg', desc: 'Mind-bending thriller.'},
+    {id: 'kan5', title: 'Kantara', language: 'Kannada', genres: ['Drama','Action'], year: 2022, poster: 'WhatsApp Image 2025-11-18 at 00.43.39_f026a34f.jpg', desc: 'Folk-action drama.'},
+    {id: 'kan6', title: 'RangiTaranga', language: 'Kannada', genres: ['Mystery','Thriller'], year: 2015, poster: 'WhatsApp Image 2025-11-18 at 00.47.54_11e198c5.jpg', desc: 'Rural mystery thriller.'},
+    {id: 'kan7', title: 'Bell Bottom', language: 'Kannada', genres: ['Comedy','Thriller'], year: 2019, poster: 'WhatsApp Image 2025-11-18 at 00.47.55_0c8ce2f0.jpg', desc: 'Period spy comedy.'},
+    {id: 'kan8', title: 'Manasaare', language: 'Kannada', genres: ['Drama','Romance'], year: 2009, poster: 'WhatsApp Image 2025-11-18 at 00.47.55_ab2d9256.jpg', desc: 'Emotional drama.'},
+    {id: 'kan9', title: 'Om', language: 'Kannada', genres: ['Action','Crime'], year: 1995, poster: 'WhatsApp Image 2025-11-18 at 00.47.55_806b4a1c.jpg', desc: 'Cult gangster film.'},
+    {id: 'kan10', title: 'U Turn', language: 'Kannada', genres: ['Thriller','Mystery'], year: 2016, poster: 'WhatsApp Image 2025-11-18 at 00.47.56_59b4f7b9.jpg', desc: 'Supernatural thriller.'},
+    {id: 'kan12', title: 'Sarkari Hi. Pra. Shaale', language: 'Kannada', genres: ['Comedy','Drama'], year: 2018, poster: 'WhatsApp Image 2025-11-18 at 00.47.58_78fe9345.jpg', desc: 'School-based drama.'},
+    {id: 'kan13', title: 'Gulabi Talkies', language: 'Kannada', genres: ['Drama'], year: 2008, poster: 'WhatsApp Image 2025-11-18 at 00.47.57_55574243.jpg', desc: 'Slice-of-life drama.'},
+    {id: 'kan14', title: 'Rajkumari', language: 'Kannada', genres: ['Romance'], year: 2017, poster: 'WhatsApp Image 2025-11-18 at 00.47.57_3863a2b1.jpg', desc: 'Romantic entertainer.'},
+    {id: 'kan16', title: 'Kirik Party', language: 'Kannada', genres: ['Comedy','Drama'], year: 2016, poster: 'WhatsApp Image 2025-11-18 at 00.47.57_8fc026c7.jpg', desc: 'Campus comedy-drama.'},    {id: 'kan18', title: 'Operation Diamond Racket', language: 'Kannada', genres: ['Action'], year: 1978, poster: 'WhatsApp Image 2025-11-18 at 00.47.58_78fe9345.jpg', desc: 'Classic action heist.'},
+    {id: 'kan19', title: 'Mungaru Male', language: 'Kannada', genres: ['Romance','Drama'], year: 2006, poster: 'WhatsApp Image 2025-11-18 at 00.47.58_bafdac21.jpg', desc: 'Blockbuster romantic drama.'},
+    {id: 'kan20', title: 'Avane Srimannarayana', language: 'Kannada', genres: ['Action','Comedy'], year: 2019, poster: 'WhatsApp Image 2025-11-18 at 00.47.59_c1e1b6fe.jpg', desc: 'Whimsical action-adventure.'},
+
+    {id: 'hin1', title: '3 Idiots', language: 'Hindi', genres: ['Comedy','Drama'], year: 2009, poster: 'WhatsApp Image 2025-11-18 at 00.19.35_e4c1de28.jpg', desc: 'Comedy-drama about engineering life.'},
+    {id: 'hin2', title: 'Dangal', language: 'Hindi', genres: ['Drama','Sports'], year: 2016, poster: 'WhatsApp Image 2025-11-18 at 00.57.59_08924342.jpg', desc: 'Biopic sports drama.'},
+    {id: 'hin3', title: 'Dilwale Dulhania Le Jayenge', language: 'Hindi', genres: ['Romance','Drama'], year: 1995, poster: 'WhatsApp Image 2025-11-18 at 00.58.00_30e8ee74.jpg', desc: 'Classic romance.'},
+    {id: 'hin4', title: 'Gully Boy', language: 'Hindi', genres: ['Drama','Music'], year: 2019, poster: 'WhatsApp Image 2025-11-18 at 00.58.00_b43c5055.jpg', desc: 'Rise of a street rapper.'},
+    {id: 'hin5', title: 'Zindagi Na Milegi Dobara', language: 'Hindi', genres: ['Drama','Comedy'], year: 2011, poster: 'WhatsApp Image 2025-11-18 at 00.58.01_cce2b7dc.jpg', desc: 'Friendship & travel.'},
+    {id: 'hin6', title: 'Kahaani', language: 'Hindi', genres: ['Thriller','Mystery'], year: 2012, poster: 'WhatsApp Image 2025-11-18 at 00.58.01_6bffa563.jpg', desc: 'Suspense thriller.'},
+    {id: 'hin7', title: 'Andhadhun', language: 'Hindi', genres: ['Thriller','Comedy'], year: 2018, poster: 'WhatsApp Image 2025-11-18 at 00.58.02_dd69aa54.jpg', desc: 'Dark comedy thriller.'},
+    {id: 'hin8', title: 'Lagaan', language: 'Hindi', genres: ['Drama','Sports'], year: 2001, poster: 'image.png', desc: 'Period sports drama.'},
+    {id: 'hin9', title: 'Taare Zameen Par', language: 'Hindi', genres: ['Drama','Family'], year: 2007, poster: 'WhatsApp Image 2025-11-18 at 00.58.02_79988ac1.jpg', desc: 'Heartfelt family drama.'},
+    {id: 'hin10', title: 'Queen', language: 'Hindi', genres: ['Comedy','Drama'], year: 2013, poster: 'WhatsApp Image 2025-11-18 at 00.58.03_987e0cf3.jpg', desc: 'Self-discovery road trip.'},
+    {id: 'hin11', title: 'Barfi!', language: 'Hindi', genres: ['Romance','Comedy'], year: 2012, poster: 'WhatsApp Image 2025-11-18 at 00.58.03_37f5f4b2.jpg', desc: 'Tender romantic comedy.'},
+    
+    {id: 'hin16', title: 'Sholay', language: 'Hindi', genres: ['Action','Drama'], year: 1975, poster: 'WhatsApp Image 2025-11-18 at 00.58.05_7ca318ae.jpg', desc: 'Classic masala film.'},
+    {id: 'hin17', title: 'Tanhaji', language: 'Hindi', genres: ['Action','History'], year: 2020, poster: 'WhatsApp Image 2025-11-18 at 00.58.05_7051e459.jpg', desc: 'Historical action drama.'},
+    {id: 'hin18', title: 'Article 15', language: 'Hindi', genres: ['Drama','Crime'], year: 2019, poster: 'WhatsApp Image 2025-11-18 at 00.58.06_c0251800.jpg', desc: 'Hard-hitting social drama.'},
+    {id: 'hin19', title: 'Rang De Basanti', language: 'Hindi', genres: ['Drama'], year: 2006, poster: 'WhatsApp Image 2025-11-18 at 00.58.06_c90fece3.jpg', desc: 'Youth & activism drama.'},
+    {id: 'hin20', title: 'Munnabhai M.B.B.S.', language: 'Hindi', genres: ['Comedy','Drama'], year: 2003, poster: 'WhatsApp Image 2025-11-18 at 00.58.06_1052748f.jpg', desc: 'Comedy with heart.'},
+
+    {id: 'eng1', title: 'Inception', language: 'English', genres: ['Action','Sci-Fi','Thriller'], year: 2010, poster: 'WhatsApp Image 2025-11-18 at 01.06.40_cf8c0ac7.jpg', desc: 'Mind-bending sci-fi thriller.'},
+    {id: 'eng2', title: 'The Dark Knight', language: 'English', genres: ['Action','Drama'], year: 2008, poster: 'WhatsApp Image 2025-11-18 at 01.06.41_c72951d0.jpg', desc: 'Superhero crime drama.'},
+    {id: 'eng3', title: 'Interstellar', language: 'English', genres: ['Sci-Fi','Drama'], year: 2014, poster: 'WhatsApp Image 2025-11-18 at 01.06.41_01fb0f0f.jpg', desc: 'Space exploration epic.'},
+    {id: 'eng4', title: 'The Shawshank Redemption', language: 'English', genres: ['Drama'], year: 1994, poster: 'WhatsApp Image 2025-11-18 at 01.06.42_00e0d4a6.jpg', desc: 'Powerful prison drama.'},
+    {id: 'eng5', title: 'The Godfather', language: 'English', genres: ['Crime','Drama'], year: 1972, poster: 'WhatsApp Image 2025-11-18 at 01.06.42_502e9214 copy.jpg', desc: 'Classic crime saga.'},
+    {id: 'eng6', title: 'Pulp Fiction', language: 'English', genres: ['Crime','Drama'], year: 1994, poster: 'WhatsApp Image 2025-11-18 at 01.06.43_6b2060d8.jpg', desc: 'Non-linear crime film.'},
+    {id: 'eng7', title: 'The Matrix', language: 'English', genres: ['Action','Sci-Fi'], year: 1999, poster: 'WhatsApp Image 2025-11-18 at 01.06.43_314ae2be.jpg', desc: 'Groundbreaking sci-fi action.'},
+    {id: 'eng8', title: 'Fight Club', language: 'English', genres: ['Drama','Thriller'], year: 1999, poster: 'WhatsApp Image 2025-11-18 at 01.06.43_882f4af3.jpg', desc: 'Cult psychological drama.'},
+    {id: 'eng9', title: 'Forrest Gump', language: 'English', genres: ['Drama','Comedy'], year: 1994, poster: 'WhatsApp Image 2025-11-18 at 01.06.44_0c8d0734.jpg', desc: 'Life journey of Forrest.'},
+    {id: 'eng10', title: 'The Social Network', language: 'English', genres: ['Drama'], year: 2010, poster: 'WhatsApp Image 2025-11-18 at 01.06.44_edff7c46.jpg', desc: 'Founding of a social platform.'},
+    {id: 'eng11', title: 'Gladiator', language: 'English', genres: ['Action','Drama'], year: 2000, poster: 'WhatsApp Image 2025-11-18 at 01.06.44_06986048.jpg', desc: 'Epic historical action.'},
+    {id: 'eng12', title: 'The Prestige', language: 'English', genres: ['Drama','Mystery'], year: 2006, poster: 'WhatsApp Image 2025-11-18 at 01.06.45_703aecdb.jpg', desc: 'Rival magicians tale.'},
+    {id: 'eng13', title: 'The Lord of the Rings: The Fellowship of the Ring', language: 'English', genres: ['Fantasy','Action'], year: 2001, poster: 'WhatsApp Image 2025-11-18 at 01.06.45_a191281f.jpg', desc: 'Epic fantasy adventure.'},
+    {id: 'eng14', title: 'The Lord of the Rings: The Two Towers', language: 'English', genres: ['Fantasy','Action'], year: 2002, poster: 'WhatsApp Image 2025-11-18 at 01.06.45_f8164ddb.jpg', desc: 'Continued fantasy saga.'},
+    {id: 'eng18', title: 'The Lion King', language: 'English', genres: ['Animation','Drama'], year: 1994, poster: 'WhatsApp Image 2025-11-18 at 01.06.47_9f2f172e.jpg', desc: 'Animated classic.'},
+    {id: 'eng19', title: 'Saving Private Ryan', language: 'English', genres: ['War','Drama'], year: 1998, poster: 'WhatsApp Image 2025-11-18 at 01.06.47_ce7c717c.jpg', desc: 'Powerful war drama.'},
+    {id: 'eng20', title: 'Mad Max: Fury Road', language: 'English', genres: ['Action'], year: 2015, poster: 'WhatsApp Image 2025-11-18 at 01.06.47_58848712.jpg', desc: 'High-octane action ride.'},
+  ];
+
+  // --- Utility: DOM refs ---
+  const movieGrid = document.getElementById('movieGrid');
+  const languageSelect = document.getElementById('languageSelect');
+  const genreChips = Array.from(document.querySelectorAll('.chip')) || Array.from(document.querySelectorAll('.genre-btn'));
+  const searchInput = document.getElementById('searchInput');
+  const clearSearch = document.getElementById('clearSearch');
+  const countNum = document.getElementById('countNum');
+  const modalEl = document.getElementById('modal');
+  const modalBody = document.getElementById('modalBody');
+  const closeModalBtn = document.getElementById('closeModal');
+  const sortSelect = document.getElementById('sortSelect');
+
+  let activeGenre = 'all';
+  let activeLanguage = 'all';
+  let searchTerm = '';
+  let favorites = JSON.parse(localStorage.getItem('movieFavs') || '[]');
+
+  function debounce(fn, wait=200){ let t; return (...args)=>{ clearTimeout(t); t=setTimeout(()=>fn(...args), wait); } }
+
+  function ratingFor(id){ let s=0; for(let i=0;i<id.length;i++) s+=id.charCodeAt(i); return ((s%41)/10 + 2).toFixed(1); }
+  function clampRating(r){ const v=Math.max(1, Math.min(5, parseFloat(r))); return v.toFixed(1); }
+
+  function renderMovies(list){
+    movieGrid.innerHTML = '';
+    if (!list || list.length===0){ movieGrid.innerHTML = '<div style="grid-column:1/-1;padding:20px;text-align:center;color:var(--muted)">No movies found.</div>'; countNum.textContent = 0; return; }
+    countNum.textContent = list.length;
+    const frag = document.createDocumentFragment();
+    list.forEach(m=>{
+      const card = document.createElement('article'); card.className='card'; card.tabIndex=0;
+      const isFav = favorites.includes(m.id);
+      const r = clampRating(ratingFor(m.id));
+      card.innerHTML = `
+        <div class="poster">
+          <img src="${m.poster}" alt="${m.title} poster" loading="lazy" onerror="this.onerror=null;this.src='assets/posters/placeholder.jpg'">
+        </div>
+        <div class="card-body">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start">
+            <div>
+              <div class="card-title">${m.title}</div>
+              <div class="card-meta">${m.language} • ${m.year} • ${m.genres.join(', ')}</div>
+            </div>
+            <div style="text-align:right">
+              <div class="rating">⭐ ${r}</div>
+              <div style="margin-top:8px">
+                <button class="heart ${isFav? 'active':''}" data-action="fav" data-id="${m.id}" aria-label="Toggle favorite">💜</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="card-actions">
+            <div class="actions-left">
+              <button class="btn" data-action="details" data-id="${m.id}">Details</button>
+              <button class="btn primary" data-action="recommend" data-id="${m.id}">Recommend</button>
+            </div>
+            <div style="color:var(--muted);font-size:12px">${m.desc ? (m.desc.length>60 ? m.desc.slice(0,60)+'...' : m.desc) : ''}</div>
+          </div>
+        </div>
+      `;
+      frag.appendChild(card);
+    });
+    movieGrid.appendChild(frag);
+  }
+
+  function filterAndSort(){
+    let out = movies.slice();
+    if (activeLanguage !== 'all') out = out.filter(m=>m.language===activeLanguage);
+    if (activeGenre !== 'all') out = out.filter(m=>m.genres.includes(activeGenre));
+    if (searchTerm && searchTerm.trim()!==''){ const q = searchTerm.toLowerCase(); out = out.filter(m=> m.title.toLowerCase().includes(q) || (m.desc && m.desc.toLowerCase().includes(q))); }
+    const sort = sortSelect.value;
+    if (sort === 'title-asc') out.sort((a,b)=> a.title.localeCompare(b.title));
+    else if (sort === 'year-desc') out.sort((a,b)=> (b.year||0)-(a.year||0));
+    else if (sort === 'year-asc') out.sort((a,b)=> (a.year||0)-(b.year||0));
+    renderMovies(out);
+  }
+
+  languageSelect.addEventListener('change', (e)=>{ activeLanguage = e.target.value; filterAndSort(); });
+  (genreChips||[]).forEach(c=> c.addEventListener('click', ()=>{ (genreChips||[]).forEach(x=>x.classList.remove('active')); c.classList.add('active'); activeGenre = c.dataset.genre; filterAndSort(); }));
+  searchInput.addEventListener('input', debounce((e)=>{ searchTerm = e.target.value; filterAndSort(); },200));
+  clearSearch.addEventListener('click', ()=>{ searchInput.value=''; searchTerm=''; filterAndSort(); });
+  sortSelect.addEventListener('change', ()=> filterAndSort());
+
+  movieGrid.addEventListener('click', (ev)=>{ const el = ev.target.closest('[data-action]'); if (!el) return; const action = el.dataset.action; const id = el.dataset.id; if (action === 'fav'){ toggleFavorite(id, el); } else if (action === 'details'){ openDetails(id); } else if (action === 'recommend'){ openRecommendations(id); } });
+
+  movieGrid.addEventListener('keydown', (ev)=>{ if (ev.key === 'Enter'){ const card = ev.target.closest('.card'); if (card){ const btn = card.querySelector('[data-action="details"]'); if (btn) btn.click(); } } });
+
+  function toggleFavorite(id, btnEl){ const idx = favorites.indexOf(id); if (idx === -1){ favorites.push(id); showToast('Added to favorites'); if (btnEl) btnEl.classList.add('active'); } else { favorites.splice(idx,1); showToast('Removed from favorites'); if (btnEl) btnEl.classList.remove('active'); } localStorage.setItem('movieFavs', JSON.stringify(favorites)); }
+
+  function openDetails(id){ const m = movies.find(x=>x.id===id); if (!m) return; modal.classList.add('show'); modal.setAttribute('aria-hidden','false'); modalBody.innerHTML = ` <div style="display:flex;gap:14px;flex-wrap:wrap"> <div style="flex:0 0 220px"> <img src="${m.poster}" alt="${m.title}" style="width:100%;border-radius:8px;object-fit:cover" onerror="this.onerror=null;this.src='assets/posters/placeholder.jpg'"> </div> <div style="flex:1 1 360px"> <h2 id="modalTitle" style="margin:0 0 8px 0">${m.title} <small style="color:var(--muted)">(${m.year})</small></h2> <p style="color:var(--muted);margin-top:6px">${m.desc || ''}</p> <p style="color:var(--muted);font-size:13px">Language: ${m.language} • Genres: ${m.genres.join(', ')}</p> <div style="margin-top:12px;display:flex;gap:8px"> <button class="btn primary" data-action="modal-recommend" data-id="${m.id}">Get Recommendations</button> <button class="btn" data-action="modal-close">Close</button> </div> </div> </div>`; }
+
+  function openRecommendations(id){ const recs = getRecommendations(id,6); modalBody.innerHTML = `<h3 style="margin-top:0">Recommended for you</h3> <div class="reco-list"> ${recs.map(r=> `<div class="reco-item"><img src="${r.poster}" width="56" height="84" style="border-radius:6px;object-fit:cover" onerror="this.onerror=null;this.src='assets/posters/placeholder.jpg'"><div style="flex:1"><div style="font-weight:600">${r.title}</div><div style="font-size:12px;color:var(--muted)">${r.language} • ${r.genres.join(', ')}</div></div><div style="text-align:right"><button class="btn" data-action="details" data-id="${r.id}">View</button></div></div>`).join('')} </div> <div style="margin-top:12px;text-align:right"><button class="btn" data-action="modal-close">Close</button></div>`; }
+
+  function closeModal(){ modal.classList.remove('show'); modal.setAttribute('aria-hidden','true'); setTimeout(()=>{ modalBody.innerHTML=''; },120); }
+
+  modal.addEventListener('click', (e)=>{ if (e.target === modal) closeModal(); });
+  document.getElementById('closeModal').addEventListener('click', closeModal);
+  window.addEventListener('keydown', (e)=>{ if (e.key === 'Escape' && modal.classList.contains('show')) closeModal(); });
+
+  function getRecommendations(movieId, limit=4){ const base = movies.find(m=>m.id===movieId); if (!base) return []; return movies.filter(m=>m.id!==movieId).map(m=>{ let score=0; if (m.language===base.language) score+=25; const shared = m.genres.filter(g=>base.genres.includes(g)).length; score += shared*12; score -= Math.abs((m.year||2000)-(base.year||2000))*0.08; return {...m,score}; }).sort((a,b)=>b.score-a.score).slice(0,limit); }
+
+  function showToast(msg, ms=2000){ const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show'); setTimeout(()=>t.classList.remove('show'), ms); }
+
+  document.addEventListener('click', (e)=>{ const el = e.target.closest('[data-action]'); if (!el) return; const act = el.dataset.action; const id = el.dataset.id; if (act === 'modal-close') closeModal(); else if (act === 'modal-recommend') openRecommendations(id); else if (act === 'details') openDetails(id); });
+
+  window.addEventListener('load', ()=>{ filterAndSort(); });
+
+  </script>
+</body>
+</html>
